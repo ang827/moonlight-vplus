@@ -2572,4 +2572,6 @@
     <string name="absolute_mouse_lock_summary">鼠标不会误触返回手势和通知栏。Ctrl+Alt+Shift+L 切换</string>
     <string name="absolute_mouse_lock_failed">鼠标捕获失败，已恢复系统指针。</string>
     <string name="quick_btn_host_keyboard">主机屏幕键盘</string>
+    <string name="title_enable_pc_touch_gestures">游戏触控：鼠标中键拖动（实验性）</string>
+    <string name="summary_enable_pc_touch_gestures">单指点击瞄准并发射；双指同向滑动模拟按住鼠标中键拖动；双指张合通过滚轮缩放。右键可在 Crown 中配置。</string>
 </resources>

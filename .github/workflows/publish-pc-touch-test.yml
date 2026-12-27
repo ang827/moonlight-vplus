@@ -1,0 +1,70 @@
+name: Publish PC touch test APK
+
+on:
+  push:
+    branches:
+      - feature/pc-touch-control
+    paths:
+      - .github/workflows/publish-pc-touch-test.yml
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    if: github.repository == 'ang827/moonlight-vplus' && github.ref == 'refs/heads/feature/pc-touch-control'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE_RUN: '52093840209'
+      SOURCE_SHA: d0a27e8a2c46511ef5e24ff03765330a070d5982
+      ARTIFACT_SHA256: 53d459a42fbaafeedff06a064c2d8da77de533c851b20407a7f2674b60600764
+      TEST_TAG: pc-touch-test-d0a27e8
+    steps:
+      - name: Validate source CI run
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" > "$RUNNER_TEMP/source-run.json"
+          jq -e --arg sha "$SOURCE_SHA" --arg repo "$GITHUB_REPOSITORY" '
+            .name == "Android CI" and .head_sha == $sha and
+            .head_branch == "feature/pc-touch-control" and
+            .head_repository.full_name == $repo and .conclusion == "success"
+          ' "$RUNNER_TEMP/source-run.json" >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN/artifacts" > "$RUNNER_TEMP/source-artifacts.json"
+          jq -e --arg digest "sha256:$ARTIFACT_SHA256" '
+            [.artifacts[] | select(.id == 17970605457 and .name == "app-nonroot-debug-apk" and .expired == false and .digest == $digest)] | length == 1
+          ' "$RUNNER_TEMP/source-artifacts.json" >/dev/null
+      - name: Download and verify the exact APK artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17970605457/zip" > "$RUNNER_TEMP/pc-touch.zip"
+          printf '%s  %s\n' "$ARTIFACT_SHA256" "$RUNNER_TEMP/pc-touch.zip" | sha256sum --check
+          unzip -q "$RUNNER_TEMP/pc-touch.zip" -d "$RUNNER_TEMP/pc-touch"
+          mapfile -t apks < <(find "$RUNNER_TEMP/pc-touch" -type f -name '*.apk')
+          test "${#apks[@]}" == 1
+          apk="$RUNNER_TEMP/Moonlight-VPlus-PC-Touch-d0a27e8.apk"
+          mv "${apks[0]}" "$apk"
+          unzip -tq "$apk"
+          entries=$(unzip -Z1 "$apk")
+          for abi in arm64-v8a armeabi-v7a; do
+            for lib in libpyrowave-shared.so libmoonlight_usbip.so libc++_shared.so; do
+              grep -Fxq "lib/$abi/$lib" <<< "$entries"
+            done
+          done
+          sha256sum "$apk"
+      - name: Publish standalone prerelease
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "$TEST_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Test release already exists; not overwriting."
+            exit 1
+          fi
+          gh release create "$TEST_TAG" "$RUNNER_TEMP/Moonlight-VPlus-PC-Touch-d0a27e8.apk" \
+            --repo "$GITHUB_REPOSITORY" --target "$SOURCE_SHA" --prerelease --latest=false \
+            --title "PC Touch Control (test build d0a27e8)" \
+            --notes "Experimental non-root Debug APK from successful Android CI #2 (commit d0a27e8). For device testing only; debug signing differs from official releases. Single-tap aiming/fire, parallel two-finger middle-mouse drag, pinch wheel zoom, and existing Crown right-click controls. No master changes or PR merge."

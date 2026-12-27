@@ -19,6 +19,7 @@ import com.limelight.binding.input.touch.NativeTouchContext
 import com.limelight.binding.input.touch.RelativeTouchContext
 import com.limelight.binding.input.touch.TouchContext
 import com.limelight.binding.input.touch.ThreeFingerPanZoomGesture
+import com.limelight.binding.input.touch.PcTouchGesture
 import com.limelight.binding.input.touch.TouchpadScrollScaler
 import com.limelight.binding.input.touchpad.NonRootTouchpadHandler
 import com.limelight.binding.input.touchpad.HardwareTouchpadGesture
@@ -301,6 +302,26 @@ class TouchInputHandler(private val game: Game) {
         toggleKeyboard = { game.toggleKeyboard() }
     )
 
+    private val pcTouchGesture = PcTouchGesture(
+        movementThreshold = ViewConfiguration.get(game).scaledTouchSlop.toFloat(),
+        sendMiddleButton = { down ->
+            if (down) game.conn?.sendMouseButtonDown(MouseButtonPacket.BUTTON_MIDDLE)
+            else game.conn?.sendMouseButtonUp(MouseButtonPacket.BUTTON_MIDDLE)
+        },
+        moveMouse = { x, y ->
+            game.conn?.sendMouseMove(
+                x.coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort(),
+                y.coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
+            )
+        },
+        sendZoomScroll = { delta ->
+            game.conn?.sendMouseHighResScroll(
+                delta.coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
+            )
+        },
+        cancelHostTouches = ::cancelTouchesForPanZoom
+    )
+
     private var lastAbsTouchUpTime = 0L
     private var lastAbsTouchDownTime = 0L
     private var lastAbsTouchUpX = 0f
@@ -349,6 +370,15 @@ class TouchInputHandler(private val game: Game) {
                 resetOutsideStreamTouchScroll()
             }
         }
+        // PC gestures own the complete multi-touch sequence once claimed.
+        if (pcTouchGesture.handle(
+                event,
+                game.grabbedInput && game.prefConfig.enablePcTouchGestures &&
+                    !game.prefConfig.screenDs5Touchpad &&
+                    !game.getisTouchOverrideEnabled() &&
+                    game.virtualController?.controllerMode != VirtualController.ControllerMode.MoveButtons &&
+                    game.virtualController?.controllerMode != VirtualController.ControllerMode.ResizeButtons
+            )) return true
         if (threeFingerPanZoom.handleOwnedEvent(event)) return true
         if (!game.grabbedInput) return threeFingerPanZoom.isDrainingSequence(event)
 
@@ -2154,6 +2184,7 @@ class TouchInputHandler(private val game: Game) {
 
     fun cancelThreeFingerPanZoom() {
         threeFingerPanZoom.cancel()
+        pcTouchGesture.cancel()
     }
 
     private fun cancelTouchesForPanZoom() {
@@ -2178,6 +2209,7 @@ class TouchInputHandler(private val game: Game) {
      * 初始化触控上下文（由 Game 在 onCreate / prepareConnection 中调用）
      */
     fun initTouchContexts(conn: NvConnection, streamView: StreamView, prefConfig: PreferenceConfiguration) {
+        pcTouchGesture.cancel()
         desktopMousePosition = DesktopMousePosition()
         keyboardGestureDownTime = null
         // Contact ownership and the negotiated touchpad protocol belong to this connection.
@@ -2192,7 +2224,9 @@ class TouchInputHandler(private val game: Game) {
             absoluteTouchContextMap[i] = AbsoluteTouchContext(conn, i, streamView)
             relativeTouchContextMap[i] = RelativeTouchContext(conn, i, streamView, prefConfig)
         }
-        touchContextMap = if (!prefConfig.touchscreenTrackpad) absoluteTouchContextMap else relativeTouchContextMap
+        // Game mode uses the existing absolute tap-to-aim-and-fire touch behavior.
+        touchContextMap = if (prefConfig.enablePcTouchGestures || !prefConfig.touchscreenTrackpad)
+            absoluteTouchContextMap else relativeTouchContextMap
         game.touchpadInputSettings.apply()
     }
 

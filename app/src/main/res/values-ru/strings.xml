@@ -2294,4 +2294,6 @@
     <string name="toast_three_finger_pan_zoom_enabled">Перемещение/масштабирование тремя пальцами включено</string>
     <string name="game_menu_pan_zoom_reset">Сбросить перемещение и масштабирование</string>
     <string name="quick_btn_host_keyboard">Экранная клавиатура ПК</string>
+    <string name="title_enable_pc_touch_gestures">Игровое управление: перетаскивание средней кнопкой мыши (экспериментально)</string>
+    <string name="summary_enable_pc_touch_gestures">Касание одним пальцем наводит прицел и стреляет. Сдвиг двух пальцев в одном направлении удерживает среднюю кнопку мыши и перемещает курсор; сведение и разведение пальцев масштабирует колёсиком мыши. Правую кнопку можно настроить в Crown.</string>
 </resources>

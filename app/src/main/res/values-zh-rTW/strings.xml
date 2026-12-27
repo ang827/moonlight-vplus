@@ -1331,4 +1331,6 @@
     <string name="crown_store_card_author">作者：%1$s</string>
     <string name="quick_btn_host_keyboard">主機螢幕鍵盤</string>
     <string name="quick_btn_local_keyboard">本機輸入法</string>
+    <string name="title_enable_pc_touch_gestures">遊戲觸控：滑鼠中鍵拖曳（實驗性）</string>
+    <string name="summary_enable_pc_touch_gestures">單指點按瞄準並射擊；雙指同向滑動模擬按住滑鼠中鍵拖曳；雙指張合透過滾輪縮放。右鍵可在 Crown 中設定。</string>
 </resources>
