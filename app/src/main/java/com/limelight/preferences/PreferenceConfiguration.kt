@@ -151,6 +151,7 @@ class PreferenceConfiguration internal constructor(val supportsDesktopMouseMode:
     var pointerVelocityFactor = 0f //Assigned to NativeTouchContext.POINTER_VELOCITY_FACTOR
     var nativeTouchFingersToToggleKeyboard = 0 // Number of fingers to tap to toggle local on-screen keyboard in native touch mode.
     var enableThreeFingerPanZoom = false // 三指平移/缩放（游戏菜单开关持久化，默认关）
+    var enablePcTouchGestures = false // Opt-in trackpad gestures for PC applications.
 
     var videoFormat: FormatOption = FormatOption.AUTO
     internal var decoderInputBufferMode: DecoderInputBufferMode = DecoderInputBufferMode.AUTO
@@ -669,6 +670,7 @@ class PreferenceConfiguration internal constructor(val supportsDesktopMouseMode:
         copy.forceMtkMaxOperatingRate = this.forceMtkMaxOperatingRate
         copy.hevcLowLatencyMode = this.hevcLowLatencyMode
         copy.enableDoubleClickDrag = this.enableDoubleClickDrag
+        copy.enablePcTouchGestures = this.enablePcTouchGestures
         copy.enableLocalCursorRendering = this.enableLocalCursorRendering
         copy.optimizeHardwareTouchpad = this.optimizeHardwareTouchpad
         copy.hardwareTouchpadAxisCorrection = this.hardwareTouchpadAxisCorrection
@@ -699,6 +701,7 @@ class PreferenceConfiguration internal constructor(val supportsDesktopMouseMode:
     companion object {
         // ---- Private pref key constants ----
         private const val ENABLE_DOUBLE_CLICK_DRAG_PREF_STRING = "pref_enable_double_click_drag"
+        private const val ENABLE_PC_TOUCH_GESTURES_PREF_STRING = "checkbox_enable_pc_touch_gestures"
         private const val DOUBLE_TAP_TIME_THRESHOLD_PREF_STRING = "seekbar_double_tap_time_threshold"
         private const val ENABLE_LOCAL_CURSOR_RENDERING_PREF_STRING = "pref_enable_local_cursor_rendering"
         private const val OPTIMIZE_HARDWARE_TOUCHPAD_PREF_STRING = "checkbox_optimize_hardware_touchpad"
@@ -1615,6 +1618,7 @@ class PreferenceConfiguration internal constructor(val supportsDesktopMouseMode:
 
             // 三指平移/缩放（游戏菜单"三指平移/缩放"开关，持久化）
             config.enableThreeFingerPanZoom = prefs.getBoolean(THREE_FINGER_PAN_ZOOM_PREF_STRING, false)
+            config.enablePcTouchGestures = prefs.getBoolean(ENABLE_PC_TOUCH_GESTURES_PREF_STRING, false)
 
             // Enhance touch settings
             config.enhancedTouchOnWhichSide = prefs.getBoolean(ENHANCED_TOUCH_ON_RIGHT_PREF_STRING, true) // by default, enhanced touch zone is on the right side.

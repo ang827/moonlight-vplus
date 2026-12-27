@@ -32,6 +32,10 @@ internal class PcTouchGesture(
     private var anchorSpan = 0f
     private var wheelRemainder = 0f
     private var shiftHeld = false
+    private var draining = false
+    private var startX = 0f
+    private var startY = 0f
+    private var startSpan = 0f
     private var middleHeld = false
 
     /** Return true when the gesture belongs to this recognizer. */
@@ -40,6 +44,7 @@ internal class PcTouchGesture(
             if (event.deviceId != deviceId || event.downTime != downTime) return false
             if (!enabled || containsStylusTool(event.pointerCount, event::getToolType)) {
                 release()
+                draining = true
                 // Consume the rest of the canceled gesture to avoid stray clicks.
                 if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) reset()
                 return true
@@ -57,11 +62,19 @@ internal class PcTouchGesture(
         anchorY = centerY(event)
         anchorSpan = span(event)
         wheelRemainder = 0f
+        startX = anchorX
+        startY = anchorY
+        startSpan = anchorSpan
+        draining = false
         cancelHostTouches()
         return true
     }
 
     private fun continueGesture(event: MotionEvent): Boolean {
+        if (draining) {
+            if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) reset()
+            return true
+        }
         when (event.actionMasked) {
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 release()
@@ -70,19 +83,26 @@ internal class PcTouchGesture(
             MotionEvent.ACTION_POINTER_UP -> {
                 // Do not return to normal one-finger routing until the last finger lifts.
                 release()
+                draining = true
             }
             MotionEvent.ACTION_POINTER_DOWN -> {
                 if (event.pointerCount == 3 && state == State.PENDING) {
                     anchorX = centerX(event)
                     anchorY = centerY(event)
                     anchorSpan = span(event)
+                    startX = anchorX
+                    startY = anchorY
+                    startSpan = anchorSpan
                 } else {
                     release()
+                    draining = true
                 }
             }
             MotionEvent.ACTION_MOVE -> {
-                if (event.pointerCount !in 2..3 || (state == State.PENDING && event.pointerCount == 3 && !allPointersMovingTogether(event))) {
-                    if (event.pointerCount !in 2..3) release()
+                if (event.pointerCount !in 2..3 || (state == State.MIDDLE_DRAG && event.pointerCount == 3) ||
+                    (state == State.PINCH && event.pointerCount == 3)) {
+                    release()
+                    draining = true
                     return true
                 }
                 val x = centerX(event)
@@ -93,9 +113,14 @@ internal class PcTouchGesture(
                 val deltaSpan = newSpan - anchorSpan
 
                 if (state == State.PENDING) {
-                    val translation = hypot(dx, dy)
-                    val pinchMovement = abs(deltaSpan)
-                    if (translation < slop && pinchMovement < slop) return true
+                    val translation = hypot(x - startX, y - startY)
+                    val pinchMovement = abs(newSpan - startSpan)
+                    if (translation < slop && pinchMovement < slop) {
+                        anchorX = x
+                        anchorY = y
+                        anchorSpan = newSpan
+                        return true
+                    }
                     state = when {
                         event.pointerCount == 3 -> State.SHIFT_MIDDLE_DRAG
                         pinchMovement > translation * 1.25f -> State.PINCH
@@ -135,8 +160,6 @@ internal class PcTouchGesture(
         return true
     }
 
-    private fun allPointersMovingTogether(event: MotionEvent): Boolean = event.pointerCount == 3
-
     private fun pressMiddle() {
         if (!middleHeld) {
             sendMiddleButton(true)
@@ -165,6 +188,7 @@ internal class PcTouchGesture(
     private fun reset() {
         state = State.IDLE
         wheelRemainder = 0f
+        draining = false
     }
 
     private fun centerX(e: MotionEvent): Float =
