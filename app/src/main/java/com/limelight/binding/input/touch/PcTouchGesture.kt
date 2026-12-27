@@ -12,16 +12,17 @@ import kotlin.math.roundToInt
  *
  * Single-finger aiming/tap-to-fire is handled by the existing absolute touch context.
  * Two-finger movement sends middle-button DOWN, relative mouse movement, then UP.
- * The complete two-finger sequence is consumed so a second recognizer cannot scroll,
- * right-click or leave the middle button held.
+ * A pinch retains the original zoom-by-wheel behavior. The complete sequence
+ * is consumed to avoid conflicting mouse actions.
  */
 internal class PcTouchGesture(
     private val movementThreshold: Float,
     private val sendMiddleButton: (Boolean) -> Unit,
     private val moveMouse: (Int, Int) -> Unit,
+    private val sendZoomScroll: (Int) -> Unit,
     private val cancelHostTouches: () -> Unit
 ) {
-    private enum class State { IDLE, PENDING, DRAGGING, DRAINING }
+    private enum class State { IDLE, PENDING, DRAGGING, PINCHING, DRAINING }
     private var state = State.IDLE
     private var deviceId = 0
     private var downTime = 0L
@@ -31,6 +32,8 @@ internal class PcTouchGesture(
     private var lastX = 0f
     private var lastY = 0f
     private var middleHeld = false
+    private var lastSpan = 0f
+    private var scrollRemainder = 0f
 
     fun handle(event: MotionEvent, enabled: Boolean): Boolean {
         if (state != State.IDLE) {
@@ -55,6 +58,8 @@ internal class PcTouchGesture(
         startSpan = hypot(event.getX(0) - event.getX(1), event.getY(0) - event.getY(1))
         lastX = startX
         lastY = startY
+        lastSpan = startSpan
+        scrollRemainder = 0f
         // A first finger can already have pressed left mouse. Release it before MMB.
         cancelHostTouches()
         return true
@@ -83,14 +88,15 @@ internal class PcTouchGesture(
                 }
                 val x = (event.getX(0) + event.getX(1)) / 2f
                 val y = (event.getY(0) + event.getY(1)) / 2f
+                val span = hypot(event.getX(0) - event.getX(1), event.getY(0) - event.getY(1))
                 if (state == State.PENDING) {
                     val translation = hypot(x - startX, y - startY)
-                    val span = hypot(event.getX(0) - event.getX(1), event.getY(0) - event.getY(1))
-                    // A pinch is not a drag and must not accidentally press the middle button.
+                    // Distinguish changing finger spacing from translating both fingers.
                     if (abs(span - startSpan) > movementThreshold &&
                         abs(span - startSpan) > translation * 1.25f
                     ) {
-                        state = State.DRAINING
+                        state = State.PINCHING
+                        lastSpan = span
                         return true
                     }
                     if (translation < movementThreshold) return true
@@ -100,6 +106,16 @@ internal class PcTouchGesture(
                     // Avoid a sudden cursor jump from the detection threshold.
                     lastX = x
                     lastY = y
+                    return true
+                }
+                if (state == State.PINCHING) {
+                    scrollRemainder += (span - lastSpan) * 2f
+                    val whole = scrollRemainder.toInt()
+                    if (whole != 0) {
+                        sendZoomScroll(whole)
+                        scrollRemainder -= whole
+                    }
+                    lastSpan = span
                     return true
                 }
                 val dx = (x - lastX).roundToInt()
@@ -124,5 +140,6 @@ internal class PcTouchGesture(
     fun cancel() {
         release()
         state = State.IDLE
+        scrollRemainder = 0f
     }
 }

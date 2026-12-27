@@ -2649,5 +2649,5 @@ Tap again to replace it.</string>
     <string name="absolute_mouse_lock_failed">Mouse capture unavailable. Using the system pointer.</string>
     <string name="quick_btn_host_keyboard">Host on-screen keyboard</string>
     <string name="title_enable_pc_touch_gestures">Game middle-mouse drag (experimental)</string>
-    <string name="summary_enable_pc_touch_gestures">Single-finger tap aims and left-clicks (fire). Two-finger drag holds the middle mouse button and moves the mouse. Configure right mouse in Crown. Pinch and three-finger shortcuts are not remapped.</string>
+    <string name="summary_enable_pc_touch_gestures">Single-finger tap aims and fires. Two-finger parallel swipe holds middle mouse and moves; two-finger pinch retains zoom by mouse wheel. Configure right click with Crown.</string>
 </resources>

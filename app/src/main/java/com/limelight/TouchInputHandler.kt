@@ -314,6 +314,11 @@ class TouchInputHandler(private val game: Game) {
                 y.coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
             )
         },
+        sendZoomScroll = { delta ->
+            game.conn?.sendMouseHighResScroll(
+                delta.coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
+            )
+        },
         cancelHostTouches = ::cancelTouchesForPanZoom
     )
 
