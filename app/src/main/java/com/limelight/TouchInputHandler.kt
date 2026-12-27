@@ -30,12 +30,10 @@ import com.limelight.binding.input.touchpad.TouchpadZoneGeometry
 import com.limelight.binding.input.virtual_controller.VirtualController
 import com.limelight.nvstream.NvConnection
 import com.limelight.nvstream.input.MouseButtonPacket
-import com.limelight.nvstream.input.KeyboardPacket
 import com.limelight.nvstream.jni.MoonBridge
 import com.limelight.preferences.PreferenceConfiguration
 import com.limelight.preferences.ExternalMouseMode
 import com.limelight.ui.StreamView
-import com.limelight.binding.input.KeyboardTranslator
 import kotlin.math.*
 
 internal inline fun containsStylusTool(pointerCount: Int, toolTypeAt: (Int) -> Int): Boolean {
@@ -305,26 +303,15 @@ class TouchInputHandler(private val game: Game) {
     )
 
     private val pcTouchGesture = PcTouchGesture(
-        slop = ViewConfiguration.get(game).scaledTouchSlop.toFloat(),
+        movementThreshold = ViewConfiguration.get(game).scaledTouchSlop.toFloat(),
         sendMiddleButton = { down ->
             if (down) game.conn?.sendMouseButtonDown(MouseButtonPacket.BUTTON_MIDDLE)
             else game.conn?.sendMouseButtonUp(MouseButtonPacket.BUTTON_MIDDLE)
         },
-        sendShift = { down ->
-            game.conn?.sendKeyboardInput(
-                (0x8000 or KeyboardTranslator.VK_LSHIFT).toShort(),
-                if (down) KeyboardPacket.KEY_DOWN else KeyboardPacket.KEY_UP,
-                if (down) KeyboardPacket.MODIFIER_SHIFT else 0.toByte(),
-                0.toByte()
-            )
-        },
         moveMouse = { x, y ->
-            game.conn?.sendMouseMove(x.coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort(),
-                y.coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort())
-        },
-        scrollWheel = { delta ->
-            game.conn?.sendMouseHighResScroll(
-                delta.coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
+            game.conn?.sendMouseMove(
+                x.coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort(),
+                y.coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
             )
         },
         cancelHostTouches = ::cancelTouchesForPanZoom
@@ -382,7 +369,6 @@ class TouchInputHandler(private val game: Game) {
         if (pcTouchGesture.handle(
                 event,
                 game.grabbedInput && game.prefConfig.enablePcTouchGestures &&
-                    game.prefConfig.touchscreenTrackpad &&
                     !game.prefConfig.screenDs5Touchpad &&
                     !game.getisTouchOverrideEnabled() &&
                     game.virtualController?.controllerMode != VirtualController.ControllerMode.MoveButtons &&
@@ -2233,7 +2219,9 @@ class TouchInputHandler(private val game: Game) {
             absoluteTouchContextMap[i] = AbsoluteTouchContext(conn, i, streamView)
             relativeTouchContextMap[i] = RelativeTouchContext(conn, i, streamView, prefConfig)
         }
-        touchContextMap = if (!prefConfig.touchscreenTrackpad) absoluteTouchContextMap else relativeTouchContextMap
+        // Game mode uses the existing absolute tap-to-aim-and-fire touch behavior.
+        touchContextMap = if (prefConfig.enablePcTouchGestures || !prefConfig.touchscreenTrackpad)
+            absoluteTouchContextMap else relativeTouchContextMap
         game.touchpadInputSettings.apply()
     }
 

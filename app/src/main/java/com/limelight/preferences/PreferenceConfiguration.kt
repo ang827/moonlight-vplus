@@ -151,7 +151,7 @@ class PreferenceConfiguration internal constructor(val supportsDesktopMouseMode:
     var pointerVelocityFactor = 0f //Assigned to NativeTouchContext.POINTER_VELOCITY_FACTOR
     var nativeTouchFingersToToggleKeyboard = 0 // Number of fingers to tap to toggle local on-screen keyboard in native touch mode.
     var enableThreeFingerPanZoom = false // 三指平移/缩放（游戏菜单开关持久化，默认关）
-    var enablePcTouchGestures = false // Opt-in trackpad gestures for PC applications.
+    var enablePcTouchGestures = false // Optional game MMB drag; absolute tap-to-fire stays intact.
 
     var videoFormat: FormatOption = FormatOption.AUTO
     internal var decoderInputBufferMode: DecoderInputBufferMode = DecoderInputBufferMode.AUTO

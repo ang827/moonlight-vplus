@@ -2648,6 +2648,6 @@ Tap again to replace it.</string>
     <string name="absolute_mouse_lock_summary">The mouse cannot trigger Android gestures or the notification shade. Ctrl+Alt+Shift+L toggles it.</string>
     <string name="absolute_mouse_lock_failed">Mouse capture unavailable. Using the system pointer.</string>
     <string name="quick_btn_host_keyboard">Host on-screen keyboard</string>
-    <string name="title_enable_pc_touch_gestures">PC touch gestures (experimental)</string>
-    <string name="summary_enable_pc_touch_gestures">Trackpad mode only: two-finger drag holds middle mouse; pinch scrolls; three-finger drag holds Shift + middle mouse. Takes priority over ordinary two-finger scrolling and right-click.</string>
+    <string name="title_enable_pc_touch_gestures">Game middle-mouse drag (experimental)</string>
+    <string name="summary_enable_pc_touch_gestures">Single-finger tap aims and left-clicks (fire). Two-finger drag holds the middle mouse button and moves the mouse. Configure right mouse in Crown. Pinch and three-finger shortcuts are not remapped.</string>
 </resources>
